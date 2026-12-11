@@ -39,8 +39,8 @@ async def ask(body: Question, request: Request):
         return JSONResponse(status_code=422, content={'error':'question must not be blank'})
     try:
         return await asyncio.wait_for(asyncio.to_thread(request.app.state.rag.ask, body.question), timeout=55)
-    except Exception:
-        logging.getLogger(__name__).warning('Question processing failed')
+    except Exception as exc:
+        logging.getLogger(__name__).warning('Question processing failed: type=%s status=%s code=%s', type(exc).__name__, getattr(exc,'status_code',None), getattr(exc,'code',None))
         return JSONResponse(status_code=500, content={'error':'Unable to process question'})
 
 if __name__ == '__main__':
