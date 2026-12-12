@@ -60,7 +60,7 @@ class RAG:
         import numpy as np
         vector = self.encoder.encode(question, normalize_embeddings=True)
         scores = self.vectors @ vector
-        return [self.chunks[i] for i in np.argsort(-scores)[:12]]
+        return [self.chunks[i] for i in np.argsort(-scores)[:8]]
 
     def ask(self, question):
         chunks = self.retrieve(question)
@@ -71,12 +71,12 @@ class RAG:
                   'Return JSON with answered (boolean), answer (plain text), citations (array of objects with integer id and exact contiguous quote copied from excerpt text). '
                   'Cite every factual claim, only relevant evidence. For refusals use empty citations. Do not paraphrase quotes or remove Markdown. ')
         messages = [dict(role='system',content=system),dict(role='user',content=json.dumps(dict(question=question, excerpts=context)))]
-        for attempt in range(3):
-            result = self.client.chat.completions.create(model=self.model, messages=messages, temperature=0, max_tokens=3500, response_format={'type':'json_object'}, reasoning_effort='low')
+        for attempt in range(2):
+            result = self.client.chat.completions.create(model=self.model, messages=messages, temperature=0, max_tokens=1600, response_format={'type':'json_schema','json_schema':{'name':'policy_answer','strict':True,'schema':{'type':'object','properties':{'answered':{'type':'boolean'},'answer':{'type':'string'},'citations':{'type':'array','items':{'type':'object','properties':{'id':{'type':'integer'},'quote':{'type':'string'}},'required':['id','quote'],'additionalProperties':False}}},'required':['answered','answer','citations'],'additionalProperties':False}}}, reasoning_effort='low')
             raw = result.choices[0].message.content
             try:
                 return validate(question, json.loads(raw), chunks)
             except (ValueError, KeyError, TypeError, AttributeError):
-                if attempt == 2:
+                if attempt == 1:
                     raise
                 messages.extend([dict(role='assistant',content=raw or '{}'),dict(role='user',content='Return all required keys: answered, answer, citations. Each citation must have id and quote. Copy an exact short contiguous substring including any Markdown punctuation. Do not paraphrase quotes.')])
