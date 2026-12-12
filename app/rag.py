@@ -37,8 +37,34 @@ def validate(question, output, chunks):
         if type(idx) is not int or not 0 <= idx < len(chunks):
             raise ValueError('Invalid citation ID')
         chunk = chunks[idx]
-        if not isinstance(quote, str) or not quote.strip() or quote not in chunk.text:
+        if not isinstance(quote, str) or not quote.strip():
             raise ValueError('Citation is not verbatim')
+        if quote not in chunk.text:
+            # Match only formatting differences, then return original source.
+            def normalize(value):
+                return re.sub(r'\s+', ' ', value.replace('**', '')).strip()
+            target = normalize(quote)
+            pattern = r'\s+'.join(re.escape(word) for word in target.split())
+            # Allow original Markdown bold markers between characters.
+            pattern = r'\s+'.join(r'(?:\*\*)?'.join(re.escape(ch) for ch in word) for word in target.split())
+            match = re.search(r'(?:\*\*)?' + pattern + r'(?:\*\*)?', chunk.text) if target else None
+            if not match or normalize(match.group()) != target:
+                # Recover formatting across word boundaries using source offsets.
+                clean = []
+                offsets = []
+                for m in re.finditer(r'\*\*|\s+|[^\s]', chunk.text):
+                    if m.group() == '**':
+                        continue
+                    clean.append(' ' if m.group().isspace() else m.group())
+                    offsets.append((m.start(), m.end()))
+                pos = ''.join(clean).find(target) if target else -1
+                if pos < 0:
+                    raise ValueError('Citation is not verbatim')
+                quote = chunk.text[offsets[pos][0]:offsets[pos+len(target)-1][1]]
+            else:
+                quote = match.group()
+            if quote not in chunk.text:
+                raise ValueError('Citation is not verbatim')
         citation = dict(doc_id=chunk.doc_id, section=chunk.section, quote=quote)
         if citation not in citations:
             citations.append(citation)
