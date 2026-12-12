@@ -17,7 +17,7 @@ async def lifespan(app):
     key = os.getenv('GROQ_API_KEY')
     if not key:
         raise RuntimeError('Set GROQ_API_KEY in .env')
-    app.state.rag = RAG(Path(__file__).resolve().parents[1] / 'policies', key, os.getenv('GROQ_MODEL','llama-3.3-70b-versatile'))
+    app.state.rag = RAG(Path(__file__).resolve().parents[1] / 'policies', key, os.getenv('GROQ_MODEL','openai/gpt-oss-120b'))
     yield
 
 app = FastAPI(lifespan=lifespan)
@@ -38,7 +38,7 @@ async def ask(body: Question, request: Request):
     if not body.question.strip():
         return JSONResponse(status_code=422, content={'error':'question must not be blank'})
     try:
-        return await asyncio.wait_for(asyncio.to_thread(request.app.state.rag.ask, body.question), timeout=55)
+        return await asyncio.wait_for(asyncio.to_thread(request.app.state.rag.ask, body.question), timeout=58)
     except Exception as exc:
         logging.getLogger(__name__).warning('Question processing failed: type=%s status=%s code=%s', type(exc).__name__, getattr(exc,'status_code',None), getattr(exc,'code',None))
         return JSONResponse(status_code=500, content={'error':'Unable to process question'})

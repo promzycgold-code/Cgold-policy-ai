@@ -32,6 +32,8 @@ def validate(question, output, chunks):
     citations = []
     for item in output['citations']:
         idx, quote = item['id'], item['quote']
+        if isinstance(idx, str) and idx.isdecimal():
+            idx = int(idx)
         if type(idx) is not int or not 0 <= idx < len(chunks):
             raise ValueError('Invalid citation ID')
         chunk = chunks[idx]
@@ -69,12 +71,12 @@ class RAG:
                   'Return JSON with answered (boolean), answer (plain text), citations (array of objects with integer id and exact contiguous quote copied from excerpt text). '
                   'Cite every factual claim, only relevant evidence. For refusals use empty citations. Do not paraphrase quotes or remove Markdown. ')
         messages = [dict(role='system',content=system),dict(role='user',content=json.dumps(dict(question=question, excerpts=context)))]
-        for attempt in range(2):
-            result = self.client.chat.completions.create(model=self.model, messages=messages, temperature=0, max_tokens=1200, response_format={'type':'json_object'})
+        for attempt in range(3):
+            result = self.client.chat.completions.create(model=self.model, messages=messages, temperature=0, max_tokens=3500, response_format={'type':'json_object'}, reasoning_effort='low')
             raw = result.choices[0].message.content
             try:
                 return validate(question, json.loads(raw), chunks)
             except (ValueError, KeyError, TypeError, AttributeError):
-                if attempt:
+                if attempt == 2:
                     raise
-                messages.extend([dict(role='assistant',content=raw or '{}'),dict(role='user',content='Invalid response or citation. Return valid JSON with exact contiguous source quotes and valid IDs.')])
+                messages.extend([dict(role='assistant',content=raw or '{}'),dict(role='user',content='Return all required keys: answered, answer, citations. Each citation must have id and quote. Copy an exact short contiguous substring including any Markdown punctuation. Do not paraphrase quotes.')])
