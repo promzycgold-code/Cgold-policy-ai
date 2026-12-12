@@ -1,6 +1,10 @@
 # Cgold PolicyAI
 Company policy Q&A assistant for the Talent Nation practical project. All supplied policies describe fictional Kestrel Nova Ltd.
 
+## Use of AI during development
+
+I used ChatGPT as an AI assistant throughout this project. It helped me understand the requirements, plan the architecture, generate and review code, troubleshoot errors, and prepare the evaluation and documentation. I ran the application locally, tested its functionality, and worked through the issues encountered during development with AI guidance. This project was an opportunity for me to learn how to build and evaluate a RAG application through hands-on practice with AI assistance.
+
 ## Setup
 Install Python 3.11. Obtain a Groq API key from https://console.groq.com/keys.
 ```sh
